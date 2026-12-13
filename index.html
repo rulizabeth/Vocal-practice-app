@@ -197,10 +197,14 @@ input, textarea, select {
     <div id="warmup-list"></div>
   </div>
   <div class="card">
-    <h3>Action Items</h3>
+    <h3>Other Practice or Performance</h3>
     <div id="action-items"></div>
-    <input id="new-action" placeholder="Add an action item…">
+    <input id="new-action" placeholder="Add other practice or performance…">
     <button class="btn secondary" onclick="addAction()">Add</button>
+    <details style="margin-top:12px;">
+      <summary style="color:var(--muted);font-size:0.85rem;">Past completed</summary>
+      <div id="past-actions"></div>
+    </details>
   </div>
 </div>
 
@@ -311,7 +315,13 @@ if (!data.warmup || !Array.isArray(data.warmup) || data.warmup.length === 0) {
 }
 localStorage.setItem("vpc", JSON.stringify(data));
 
-function save() { localStorage.setItem("vpc", JSON.stringify(data)); }
+// Ensure all action items have ids
+if (data.actions) {
+  data.actions.forEach((a, i) => {
+    if (!a.id) a.id = "a" + Date.now() + i;
+    if (a.done !== undefined && a.completed === undefined) a.completed = a.done;
+  });
+}
 
 function showTab(id) {
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
@@ -398,14 +408,17 @@ function render() {
     </div>
   `;
 
-  // Action Items
-  document.getElementById("action-items").innerHTML = (data.actions || []).map((item, i) => `
+  // Other Practice or Performance
+  document.getElementById("action-items").innerHTML = (data.actions || []).filter(a => !a.completed).map((item, idx) => `
     <div class="checkbox-item">
-      <input type="checkbox" ${sessionActive ? "" : "disabled"} ${sessionChecked.actions && sessionChecked.actions.has(i) ? "checked" : ""} onchange="logAction(${i})">
-      <span style="opacity:${sessionActive ? "1" : "0.45"};">${item.text}</span>
-      <button onclick="removeAction(${i})" style="margin-left:auto;background:none;border:none;color:#888;">✕</button>
+      <input type="checkbox" id="act${idx}" onchange="logAction('${item.id}')">
+      <label for="act${idx}">${item.text}</label>
+      <button onclick="removeAction('${item.id}')" style="margin-left:auto;background:none;border:none;color:#888;">✕</button>
     </div>
-  `).join("") || "<p style='color:var(--muted)'>No action items yet</p>";
+  `).join("") || "<p style='color:var(--muted)'>No items yet</p>";
+  document.getElementById("past-actions").innerHTML = (data.actions || []).filter(a => a.completed).map(item => `
+    <div style="padding:4px 0;color:var(--muted);font-size:0.85rem;">✓ ${item.text}</div>
+  `).join("") || "<p style='color:var(--muted);font-size:0.85rem;'>None yet</p>";
 
   // Calendar view
   const logHtml = Object.keys(data.log || {}).length
@@ -426,6 +439,7 @@ function render() {
             ${duration ? `<div style="color:var(--gold);margin:4px 0;">Total: ${mins}m ${secs}s</div>` : ""}
             ${warmup.length ? `<div style="margin-top:6px;"><em>Warm-ups:</em><ul style="margin:4px 0 0;padding-left:18px;">${warmup.map(w => `<li>${isOld ? w.replace("warmup: ","") : w}</li>`).join("")}</ul></div>` : ""}
             ${arias.length ? `<div style="margin-top:6px;"><em>Arias:</em><ul style="margin:4px 0 0;padding-left:18px;">${arias.map(a => `<li>${isOld ? a.replace("aria: ","") : a}</li>`).join("")}</ul></div>` : ""}
+            ${entry.other && entry.other.length ? `<div style="margin-top:6px;"><em>Other:</em><ul style="margin:4px 0 0;padding-left:18px;">${entry.other.map(o => `<li>${o}</li>`).join("")}</ul></div>` : ""}
             ${isOld && !warmup.length && !arias.length ? `<ul style="margin:6px 0 0;padding-left:18px;">${entry.map(it => `<li>${it}</li>`).join("")}</ul>` : ""}
           </div>
         `;
@@ -750,7 +764,7 @@ function addAction() {
   const text = input.value.trim();
   if (!text) return;
   if (!data.actions) data.actions = [];
-  data.actions.push({ text, done: false });
+  data.actions.push({ id: "a" + Date.now(), text: text, completed: false });
   input.value = "";
   save();
   render();
@@ -798,16 +812,20 @@ function deleteLog(date) {
   }
 }
 
-function logAction(i) {
-  if (!sessionActive) return;
-  sessionChecked.actions.add(i);
-  save();
-  render();
-}
-
-function logAction(i) {
-  if (!sessionActive) return;
-  sessionChecked.actions.add(i);
+function logAction(id) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!data.log[today]) data.log[today] = { warmup: [], arias: [], other: [], duration: 0 };
+  if (!data.log[today].other) data.log[today].other = [];
+  const item = data.actions.find(a => a.id === id);
+  if (item) {
+    if (sessionActive) {
+      if (!sessionChecked.actions) sessionChecked.actions = new Set();
+      sessionChecked.actions.add(id);
+      if (!data.log[today].other.includes(item.text)) {
+        data.log[today].other.push(item.text);
+      }
+    }
+  }
   save();
   render();
 }
@@ -874,8 +892,14 @@ function endSession() {
   document.getElementById("session-bar").style.display = "none";
   document.getElementById("start-btn").style.display = "block";
   const today = new Date().toISOString().slice(0, 10);
-  if (!data.log[today]) data.log[today] = { warmup: [], arias: [], duration: 0 };
+  if (!data.log[today]) data.log[today] = { warmup: [], arias: [], other: [], duration: 0 };
   data.log[today].duration += sessionSeconds;
+  // Mark checked other items as completed
+  if (data.actions) {
+    data.actions.forEach(a => {
+      if (sessionChecked.actions.has(a.id)) a.completed = true;
+    });
+  }
   save();
   sessionChecked = { warmup: new Set(), arias: new Set(), actions: new Set(), sections: {} };
   const mins = Math.floor(sessionSeconds / 60);
