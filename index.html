@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ruth’s Vocal Practice</title>
+
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root {
+  --bg: #0D0D0D;
+  --card: #1A1A1A;
+  --gold: #D4AF37;
+  --ivory: #F8F4E8;
+  --text: #F5F5F5;
+  --muted: #9A9A9A;
+  --success: #7D9B76;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 80px;
+}
+header {
+  padding: 20px 16px 12px;
+  background: var(--bg);
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+h1 { 
+  margin: 0; 
+  font-size: 1.8rem; 
+  font-family: Georgia, "Times New Roman", serif; 
+  color: var(--gold);
+  letter-spacing: 0.5px;
+}
+.subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+.tab {
+  display: none;
+  padding: 8px 16px 24px;
+}
+.tab.active { display: block; }
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid #2A2A2A;
+}
+.aria-title { 
+  font-family: Georgia, serif; 
+  font-size: 1.35rem; 
+  margin: 4px 0 2px; 
+  color: var(--ivory);
+}
+.meta { color: var(--muted); font-size: 0.82rem; margin-bottom: 6px; }
+.range-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ivory);
+  margin: 10px 0;
+}
+.range-fill {
+  flex: 1;
+  height: 5px;
+  background: #333;
+  border-radius: 3px;
+  position: relative;
+}
+.range-fill span {
+  position: absolute;
+  left: 0; right: 0;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 3px;
+  opacity: 0.85;
+}
+.progress {
+  display: flex;
+  gap: 3px;
+  margin: 12px 0;
+}
+.progress-seg {
+  flex: 1;
+  text-align: center;
+  font-size: 0.6rem;
+  color: var(--muted);
+}
+.progress-seg .bar {
+  height: 7px;
+  background: #2A2A2A;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+.progress-seg.on .bar { background: var(--gold); }
+.btn {
+  background: var(--gold);
+  color: #111;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-weight: 600;
+  width: 100%;
+  margin: 8px 0;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.btn.secondary {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+}
+input, textarea, select {
+  width: 100%;
+  background: #222;
+  border: 1px solid #333;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 4px 0 8px;
+  font-family: inherit;
+}
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #252525;
+}
+.checkbox-item input { width: auto; margin: 0; }
+.tabs-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #111;
+  display: flex;
+  border-top: 1px solid #2A2A2A;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs-nav button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  padding: 10px 2px 8px;
+  font-size: 0.62rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.tabs-nav button svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+.tabs-nav button.active { color: var(--gold); }
+.section-item { background: #222; border-radius: 10px; padding: 12px; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ruth’s Vocal Practice</h1>
+  <div class="subtitle" id="today-date"></div>
+  <div id="session-bar" style="display:none;margin-top:10px;padding:10px;background:#1A1A1A;border-radius:12px;border:1px solid #333;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted);">Practice Session</div>
+        <div id="timer-display" style="font-size:1.4rem;font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;">00:00</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="pause-btn" class="btn secondary" style="width:auto;padding:8px 14px;margin:0;" onclick="togglePause()">Pause</button>
+        <button class="btn" style="width:auto;padding:8px 14px;margin:0;background:#8B3A3A;" onclick="endSession()">End</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="today" class="tab active">
+  <button id="start-btn" class="btn" onclick="startSession()">Start Practice Session</button>
+  <div class="card">
+    <h3>Today’s Warm-up</h3>
+    <div id="warmup-list"></div>
+  </div>
+  <div class="card">
+    <h3>Other Practice or Performance</h3>
+    <div id="action-items"></div>
+    <input id="new-action" placeholder="Add other practice or performance…">
+    <button class="btn secondary" onclick="addAction()">Add</button>
+    <details style="margin-top:12px;">
+      <summary style="color:var(--muted);font-size:0.85rem;">Past completed</summary>
+      <div id="past-actions"></div>
+    </details>
+  </div>
+</div>
+
+<div id="arias" class="tab">
+  <div id="aria-list"></div>
+  <button class="btn secondary" onclick="addAria()">+ Add Aria</button>
+</div>
+
+<div id="exercises" class="tab">
+  <div class="card">
+    <h3>My Warm-up Routine</h3>
+    <div id="routine-editor"></div>
+  </div>
+  <div class="card">
+    <h3>Exercise Library</h3>
+    <div id="library"></div>
+    <button class="btn secondary" style="margin-top:12px;" onclick="resetLibrary()">Reset Library to Defaults</button>
+  </div>
+</div>
+
+<div id="notes" class="tab">
+  <div class="card">
+    <h3>Lesson Notes</h3>
+    <textarea id="new-note" placeholder="Add a lesson note..." rows="3"></textarea>
+    <button class="btn" onclick="addNote()">Save Note</button>
+    <div id="notes-list"></div>
+  </div>
+  <div class="card">
+    <h3>Personal Goals</h3>
+    <input id="new-goal" placeholder="New goal">
+    <button class="btn secondary" onclick="addGoal()">Add Goal</button>
+    <div id="goals-list"></div>
+  </div>
+</div>
+
+<div id="calendar" class="tab">
+  <div class="card">
+    <h3>Practice Calendar</h3>
+    <div id="calendar-view">Practice days will appear here as you check off items.</div>
+  </div>
+</div>
+
+<nav class="tabs-nav">
+  <button onclick="showTab('today')" class="active">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    Today
+  </button>
+  <button onclick="showTab('arias')">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    Arias
+  </button>
+  <button onclick="showTab('exercises')">
+    <svg viewBox="0 0 24 24"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+    Exercises
+  </button>
+  <button onclick="showTab('notes')">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Notes
+  </button>
+  <button onclick="showTab('calendar')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Calendar
+  </button>
+</nav>
+
+<script>
+const STAGES = ["Notes", "Translation", "In process", "Music ready", "Memorized"];
+
+let data = JSON.parse(localStorage.getItem("vpc") || "null") || {
+  arias: [
+    { id: 1, title: "Come scoglio", composer: "W.A. Mozart", work: "Così fan tutte", character: "Fiordiligi", language: "Italian", low: "B3", high: "C6", stages: [false,false,false,false,false], sections: [], links: [], notes: "" },
+    { id: 2, title: "Ach, ich fühl’s", composer: "W.A. Mozart", work: "Die Zauberflöte", character: "Pamina", language: "German", low: "D4", high: "A♭5", stages: [false,false,false,false,false], sections: [], links: [], notes: "" },
+    { id: 3, title: "Ain’t it a pretty night", composer: "Carlisle Floyd", work: "Susannah", character: "Susannah", language: "English", low: "C4", high: "A5", stages: [false,false,false,false,false], sections: [], links: [], notes: "" },
+    { id: 4, title: "Sì, mi chiamano Mimì", composer: "Giacomo Puccini", work: "La bohème", character: "Mimì", language: "Italian", low: "C4", high: "B♭5", stages: [false,false,false,false,false], sections: [], links: [], notes: "" }
+  ],
+  warmup: ["Lip trills", "Sirens", "5-note scales", "Arpeggios", "Messa di voce"],
+  exercises: [
+    { cat: "Breath", name: "Sustained hiss", desc: "Long controlled exhale on ‘sss’" },
+    { cat: "Breath", name: "Staccato breath", desc: "Quick pulsed breaths" },
+    { cat: "Registration/Passaggio", name: "Siren through passaggio", desc: "Slow slide through the break" },
+    { cat: "Resonance", name: "Humming on 5-note scale", desc: "Feel the buzz in the mask" },
+    { cat: "Agility/Legato", name: "5-note legato scales", desc: "Smooth connected scales" },
+    { cat: "Agility/Portamento", name: "Portamento slides", desc: "Deliberate slides between notes" },
+    { cat: "Agility/Coloratura", name: "Short runs", desc: "Fast scalar passages" },
+    { cat: "Agility/Messa di voce", name: "Messa di voce on single pitch", desc: "Swell and diminish" }
+  ],
+  notes: [],
+  goals: [],
+  actions: [],
+  log: {}
+};
+
+// Always ensure defaults exist
+if (!data.exercises || !Array.isArray(data.exercises) || data.exercises.length === 0) {
+  data.exercises = [
+    { cat: "Breath", name: "Sustained hiss", desc: "Long controlled exhale on ‘sss’" },
+    { cat: "Breath", name: "Staccato breath", desc: "Quick pulsed breaths" },
+    { cat: "Registration/Passaggio", name: "Siren through passaggio", desc: "Slow slide through the break" },
+    { cat: "Resonance", name: "Humming on 5-note scale", desc: "Feel the buzz in the mask" },
+    { cat: "Agility/Legato", name: "5-note legato scales", desc: "Smooth connected scales" },
+    { cat: "Agility/Portamento", name: "Portamento slides", desc: "Deliberate slides between notes" },
+    { cat: "Agility/Coloratura", name: "Short runs", desc: "Fast scalar passages" },
+    { cat: "Agility/Messa di voce", name: "Messa di voce on single pitch", desc: "Swell and diminish" }
+  ];
+}
+if (!data.warmup || !Array.isArray(data.warmup) || data.warmup.length === 0) {
+  data.warmup = ["Lip trills", "Sirens", "5-note scales", "Arpeggios", "Messa di voce"];
+}
+localStorage.setItem("vpc", JSON.stringify(data));
+
+// Ensure all action items have ids
+if (data.actions) {
+  data.actions.forEach((a, i) => {
+    if (!a.id) a.id = "a" + Date.now() + i;
+    if (a.done !== undefined && a.completed === undefined) a.completed = a.done;
+  });
+}
+
+function save() { localStorage.setItem("vpc", JSON.stringify(data)); }
+
+function showTab(id) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tabs-nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelector(`.tabs-nav button[onclick*="${id}"]`).classList.add("active");
+  render();
+}
+
+function render() {
+  document.getElementById("today-date").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+  // Arias
+  const list = document.getElementById("aria-list");
+  list.innerHTML = data.arias.map(a => `
+    <div class="card" style="display:flex;align-items:flex-start;gap:10px;">
+      ${sessionActive ? `<input type="checkbox" style="margin-top:6px;" ${sessionChecked.arias.has(a.title) ? "checked" : ""} onclick="event.stopPropagation(); logItem('aria', '${a.title.replace(/'/g,"\\'")}')">` : ""}
+      <div style="flex:1;" onclick="openAria(${a.id})">
+        <div class="aria-title">${a.title}</div>
+        <div class="meta">${a.composer} · ${a.work} · ${a.character} · ${a.language}</div>
+        <div class="range-bar">${a.low} <div class="range-fill"><span></span></div> ${a.high}</div>
+        <div class="progress">
+          ${STAGES.map((s, i) => `<div class="progress-seg ${a.stages[i]?'on':''}"><div class="bar"></div>${s}</div>`).join("")}
+        </div>
+      </div>
+      <button onclick="event.stopPropagation(); deleteAriaFromList(${a.id})" style="background:none;border:none;color:#888;font-size:1.2rem;padding:4px;">✕</button>
+    </div>
+  `).join("");
+
+  // Warm-up
+  const warmupHtml = data.warmup.map((item, i) => `
+    <div class="checkbox-item">
+      <input type="checkbox" id="wu${i}" ${sessionActive ? "" : "disabled"} ${sessionChecked.warmup.has(item) ? "checked" : ""} onchange="logItem('warmup', '${item.replace(/'/g,"\\'")}')">
+      <label for="wu${i}" style="opacity:${sessionActive ? "1" : "0.45"};">${item}</label>
+    </div>
+  `).join("");
+  document.getElementById("warmup-list").innerHTML = warmupHtml;
+
+  // Routine editor
+  const libraryNames = data.exercises.map(ex => ex.name);
+  document.getElementById("routine-editor").innerHTML = data.warmup.map((item, i) => `
+    <div class="checkbox-item">
+      <span>${item}</span>
+      <button onclick="removeWarmup(${i})" style="margin-left:auto;background:none;border:none;color:#888;">✕</button>
+    </div>
+  `).join("") + `
+    <div style="margin-top:10px;">
+      <select id="add-from-lib" style="margin-bottom:6px;">
+        <option value="">Add from library…</option>
+        ${libraryNames.map(name => `<option value="${name}">${name}</option>`).join("")}
+      </select>
+      <button class="btn secondary" onclick="addFromLibrary()">Add to Routine</button>
+    </div>
+  `;
+
+  // Library
+  const cats = {};
+  data.exercises.forEach((ex, idx) => {
+    if (!cats[ex.cat]) cats[ex.cat] = [];
+    cats[ex.cat].push({ ...ex, idx });
+  });
+  document.getElementById("library").innerHTML = Object.entries(cats).map(([cat, items]) => `
+    <details open style="margin-bottom:12px;">
+      <summary style="font-weight:600;margin:10px 0;color:var(--gold);">${cat}</summary>
+      ${items.map(ex => `
+        <div class="checkbox-item" style="padding:8px 0;">
+          <div style="flex:1;">
+            <div style="font-weight:500;">${ex.name}</div>
+            <div style="font-size:0.8rem;color:var(--muted);">${ex.desc||""}</div>
+          </div>
+          <button onclick="editExercise(${ex.idx})" style="background:none;border:none;color:var(--gold);font-size:0.9rem;padding:4px 8px;">Edit</button>
+          <button onclick="removeExercise(${ex.idx})" style="background:none;border:none;color:#888;font-size:0.9rem;padding:4px 8px;">✕</button>
+        </div>
+      `).join("")}
+      <div style="margin:8px 0 4px;">
+        <input id="new-name-${cat.replace(/[^a-zA-Z0-9]/g,'')}" placeholder="New exercise name" style="margin-bottom:4px;">
+        <textarea id="new-desc-${cat.replace(/[^a-zA-Z0-9]/g,'')}" placeholder="Description" style="margin-bottom:4px;"></textarea>
+        <button class="btn secondary" style="padding:8px;" onclick="addExerciseToCat('${cat}')">+ Add to ${cat}</button>
+      </div>
+    </details>
+  `).join("") + `
+    <div style="margin-top:16px;padding-top:8px;border-top:1px solid #333;">
+      <input id="new-cat" placeholder="New category name">
+      <button class="btn secondary" onclick="addCategory()">+ Add Category</button>
+    </div>
+  `;
+
+  // Other Practice or Performance
+  document.getElementById("action-items").innerHTML = (data.actions || []).filter(a => !a.completed).map((item, idx) => `
+    <div class="checkbox-item">
+      <input type="checkbox" id="act${idx}" onchange="logAction('${item.id}')">
+      <label for="act${idx}">${item.text}</label>
+      <button onclick="removeAction('${item.id}')" style="margin-left:auto;background:none;border:none;color:#888;">✕</button>
+    </div>
+  `).join("") || "<p style='color:var(--muted)'>No items yet</p>";
+  document.getElementById("past-actions").innerHTML = (data.actions || []).filter(a => a.completed).map(item => `
+    <div style="padding:4px 0;color:var(--muted);font-size:0.85rem;">✓ ${item.text}</div>
+  `).join("") || "<p style='color:var(--muted);font-size:0.85rem;'>None yet</p>";
+
+  // Calendar view
+  const logHtml = Object.keys(data.log || {}).length
+    ? Object.entries(data.log).reverse().map(([date, entry]) => {
+        // Handle both old array format and new object format
+        const isOld = Array.isArray(entry);
+        const warmup = isOld ? entry.filter(x => x.startsWith("warmup:")) : (entry.warmup || []);
+        const arias = isOld ? entry.filter(x => x.startsWith("aria:")) : (entry.arias || []);
+        const duration = isOld ? 0 : (entry.duration || 0);
+        const mins = Math.floor(duration / 60);
+        const secs = duration % 60;
+        return `
+          <div class="section-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${date}</strong>
+              <button onclick="deleteLog('${date}')" style="background:none;border:none;color:#888;">✕</button>
+            </div>
+            ${duration ? `<div style="color:var(--gold);margin:4px 0;">Total: ${mins}m ${secs}s</div>` : ""}
+            ${warmup.length ? `<div style="margin-top:6px;"><em>Warm-ups:</em><ul style="margin:4px 0 0;padding-left:18px;">${warmup.map(w => `<li>${isOld ? w.replace("warmup: ","") : w}</li>`).join("")}</ul></div>` : ""}
+            ${arias.length ? `<div style="margin-top:6px;"><em>Arias:</em><ul style="margin:4px 0 0;padding-left:18px;">${arias.map(a => `<li>${isOld ? a.replace("aria: ","") : a}</li>`).join("")}</ul></div>` : ""}
+            ${entry.other && entry.other.length ? `<div style="margin-top:6px;"><em>Other:</em><ul style="margin:4px 0 0;padding-left:18px;">${entry.other.map(o => `<li>${o}</li>`).join("")}</ul></div>` : ""}
+            ${isOld && !warmup.length && !arias.length ? `<ul style="margin:6px 0 0;padding-left:18px;">${entry.map(it => `<li>${it}</li>`).join("")}</ul>` : ""}
+          </div>
+        `;
+      }).join("")
+    : "<p style='color:var(--muted)'>No practice logged yet. Check items during a session and end it to record them here.</p>";
+  document.getElementById("calendar-view").innerHTML = logHtml;
+  document.getElementById("notes-list").innerHTML = data.notes.slice().reverse().map(n => `
+    <div class="section-item"><strong>${n.date}</strong><br>${n.text}</div>
+  `).join("") || "<p style='color:var(--muted)'>No notes yet</p>";
+
+  document.getElementById("goals-list").innerHTML = data.goals.map((g, i) => `
+    <div class="checkbox-item">
+      <input type="checkbox" ${g.done?"checked":""} onchange="toggleGoal(${i})">
+      <span>${g.text}</span>
+    </div>
+  `).join("") || "<p style='color:var(--muted)'>No goals yet</p>";
+}
+
+function openAria(id) {
+  const a = data.arias.find(x => x.id === id);
+  const html = `
+    <div class="card">
+      <div style="text-align:center;margin-bottom:8px;" onclick="editAria(${id})">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="1.5" style="cursor:pointer;">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+      </div>
+      <div class="aria-title" style="text-align:center;">${a.title}</div>
+      <div class="meta" style="text-align:center;">${a.composer}</div>
+      <div class="meta" style="text-align:center;">${a.work} · ${a.character} · ${a.language}</div>
+      <div class="range-bar">${a.low} <div class="range-fill"><span></span></div> ${a.high}</div>
+      <div class="progress" style="margin:16px 0;">
+        ${STAGES.map((s, i) => `<div class="progress-seg ${a.stages[i]?'on':''}" onclick="toggleStage(${id}, ${i})"><div class="bar"></div>${s}</div>`).join("")}
+      </div>
+      <p style="color:var(--muted);font-size:0.75rem;text-align:center;">Tap the icon above to edit</p>
+      <h4>Sections</h4>
+      <div id="sections-${id}">
+        ${a.sections.map((sec, i) => `
+          <div style="display:flex;align-items:center;gap:6px;margin:6px 0;">
+            <input type="checkbox" style="width:18px;height:18px;flex-shrink:0;" ${sessionActive ? "" : "disabled"} ${sessionChecked.sections && sessionChecked.sections[id] && sessionChecked.sections[id].has(i) ? "checked" : ""} onchange="logSection(${id}, ${i})">
+            <input value="${sec.name}" onchange="updateSection(${id}, ${i}, 'name', this.value)" placeholder="Section or measure…" style="flex:1;margin:0;">
+            <button onclick="removeSection(${id}, ${i})" style="background:none;border:none;color:#888;flex-shrink:0;padding:4px 6px;font-size:1.1rem;">✕</button>
+          </div>
+        `).join("")}
+      </div>
+      <button class="btn secondary" onclick="addSection(${id})">+ Add Section</button>
+      <h4>YouTube Links</h4>
+      ${a.links.map((l, i) => `
+        <div style="display:flex;align-items:center;gap:8px;margin:6px 0;">
+          <div style="flex:1;">
+            <div style="font-weight:500;">${l.title || "Untitled"}</div>
+            <a href="${l.url}" target="_blank" style="color:var(--gold);font-size:0.85rem;">${l.url}</a>
+          </div>
+          <button onclick="removeLink(${id}, ${i})" style="background:none;border:none;color:#888;">✕</button>
+        </div>
+      `).join("")}
+      <input id="new-link-title-${id}" placeholder="Link title (e.g. Full aria)">
+      <input id="new-link-${id}" placeholder="Paste YouTube URL">
+      <button class="btn secondary" onclick="addLink(${id})">Add Link</button>
+      <h4>Notes</h4>
+      <textarea onchange="updateAriaField(${id}, 'notes', this.value)" placeholder="Aria notes...">${a.notes}</textarea>
+      <button class="btn secondary" style="margin-top:16px;" onclick="closeAria()">← Back to Arias</button>
+    </div>
+  `;
+  document.getElementById("arias").innerHTML = html;
+}
+
+function editAria(id) {
+  const a = data.arias.find(x => x.id === id);
+  const html = `
+    <div class="card">
+      <button class="btn secondary" style="margin-bottom:12px;" onclick="openAria(${id})">← Done</button>
+      <label>Title</label>
+      <input value="${a.title}" onchange="updateAriaField(${id}, 'title', this.value)">
+      <label>Composer</label>
+      <input value="${a.composer}" onchange="updateAriaField(${id}, 'composer', this.value)">
+      <label>Work / Opera</label>
+      <input value="${a.work}" onchange="updateAriaField(${id}, 'work', this.value)">
+      <label>Character</label>
+      <input value="${a.character}" onchange="updateAriaField(${id}, 'character', this.value)">
+      <label>Language</label>
+      <input value="${a.language}" onchange="updateAriaField(${id}, 'language', this.value)">
+      <div style="display:flex;gap:8px;">
+        <div style="flex:1;"><label>Low Note</label><input value="${a.low}" onchange="updateAriaField(${id}, 'low', this.value)"></div>
+        <div style="flex:1;"><label>High Note</label><input value="${a.high}" onchange="updateAriaField(${id}, 'high', this.value)"></div>
+      </div>
+      <h4>Notes</h4>
+      <textarea onchange="updateAriaField(${id}, 'notes', this.value)">${a.notes}</textarea>
+      <button class="btn" style="background:#8B3A3A;margin-top:16px;" onclick="deleteAria(${id})">Delete</button>
+    </div>
+  `;
+  document.getElementById("arias").innerHTML = html;
+}
+
+function deleteAria(id) {
+  if (confirm("Delete this aria permanently?")) {
+    data.arias = data.arias.filter(a => String(a.id) !== String(id));
+    save();
+    closeAria();
+  }
+}
+
+let longPressTimer;
+function startLongPress(id) {
+  longPressTimer = setTimeout(() => editAria(id), 600);
+}
+function endLongPress() {
+  clearTimeout(longPressTimer);
+}
+
+function updateAriaField(id, field, value) {
+  const a = data.arias.find(x => x.id === id);
+  a[field] = value;
+  save();
+}
+
+window.deleteAriaNow = function(id) {
+  if (confirm("Delete this aria?")) {
+    data.arias = data.arias.filter(a => a.id != id);
+    save();
+    render();
+  }
+};
+
+function deleteAriaFromList(id) {
+  window.deleteAriaNow(id);
+}
+
+function closeAria() {
+  document.getElementById("arias").innerHTML = `
+    <div id="aria-list"></div>
+    <button class="btn secondary" onclick="addAria()">+ Add Aria</button>
+  `;
+  render();
+}
+
+function updateAria(id, field, value) {
+  const a = data.arias.find(x => x.id === id);
+  a[field] = value;
+  save();
+  openAria(id);
+}
+
+function toggleStage(id, i) {
+  const a = data.arias.find(x => x.id === id);
+  a.stages[i] = !a.stages[i];
+  save();
+  openAria(id);
+}
+
+function addSection(id) {
+  const a = data.arias.find(x => x.id === id);
+  a.sections.push({ name: "New section", notes: "" });
+  save();
+  openAria(id);
+}
+
+function updateSection(id, i, field, val) {
+  const a = data.arias.find(x => x.id === id);
+  a.sections[i][field] = val;
+  save();
+}
+
+function removeSection(id, i) {
+  const a = data.arias.find(x => x.id === id);
+  if (a && a.sections) {
+    a.sections.splice(i, 1);
+    save();
+    openAria(id);
+  }
+}
+
+function addLink(id) {
+  const titleInput = document.getElementById("new-link-title-" + id);
+  const urlInput = document.getElementById("new-link-" + id);
+  const url = urlInput.value.trim();
+  if (!url) return;
+  const a = data.arias.find(x => x.id === id);
+  a.links.push({ title: titleInput.value.trim() || "Untitled", url });
+  save();
+  openAria(id);
+}
+
+function removeLink(id, i) {
+  const a = data.arias.find(x => x.id === id);
+  a.links.splice(i, 1);
+  save();
+  openAria(id);
+}
+
+function addAria() {
+  const html = `
+    <div class="card">
+      <h3>Add New Aria</h3>
+      <label>Title</label>
+      <input id="new-title" placeholder="Aria title">
+      <label>Composer</label>
+      <input id="new-composer" placeholder="Composer">
+      <label>Work / Opera</label>
+      <input id="new-work" placeholder="Work or opera">
+      <label>Character</label>
+      <input id="new-character" placeholder="Character">
+      <label>Language</label>
+      <input id="new-language" placeholder="Language">
+      <div style="display:flex;gap:8px;">
+        <div style="flex:1;"><label>Low Note</label><input id="new-low" value="C4"></div>
+        <div style="flex:1;"><label>High Note</label><input id="new-high" value="C5"></div>
+      </div>
+      <label>Notes</label>
+      <textarea id="new-notes" placeholder="Optional notes"></textarea>
+      <button class="btn" onclick="saveNewAria()">Save Aria</button>
+      <button class="btn secondary" onclick="closeAria()">Cancel</button>
+    </div>
+  `;
+  document.getElementById("arias").innerHTML = html;
+}
+
+function saveNewAria() {
+  const title = document.getElementById("new-title").value.trim();
+  if (!title) return alert("Please enter a title");
+  data.arias.push({
+    id: Date.now(),
+    title,
+    composer: document.getElementById("new-composer").value.trim(),
+    work: document.getElementById("new-work").value.trim(),
+    character: document.getElementById("new-character").value.trim(),
+    language: document.getElementById("new-language").value.trim(),
+    low: document.getElementById("new-low").value.trim() || "",
+    high: document.getElementById("new-high").value.trim() || "",
+    stages: [false,false,false,false,false],
+    sections: [],
+    links: [],
+    notes: document.getElementById("new-notes").value.trim()
+  });
+  save();
+  document.getElementById("arias").innerHTML = `
+    <div id="aria-list"></div>
+    <button class="btn secondary" onclick="addAria()">+ Add Aria</button>
+  `;
+  render();
+}
+
+function addExerciseToCat(cat) {
+  const safe = cat.replace(/[^a-zA-Z0-9]/g,'');
+  const name = document.getElementById("new-name-" + safe).value.trim();
+  const desc = document.getElementById("new-desc-" + safe).value.trim();
+  if (!name) return;
+  data.exercises.push({ name, cat, desc });
+  save();
+  render();
+}
+
+function addCategory() {
+  const cat = document.getElementById("new-cat").value.trim();
+  if (!cat) return;
+  data.exercises.push({ name: "New exercise", cat, desc: "" });
+  save();
+  render();
+}
+
+function editExercise(idx) {
+  const ex = data.exercises[idx];
+  const name = prompt("Exercise name:", ex.name);
+  if (name === null) return;
+  const desc = prompt("Description:", ex.desc || "");
+  if (desc === null) return;
+  ex.name = name;
+  ex.desc = desc;
+  save();
+  render();
+}
+
+function removeExercise(idx) {
+  data.exercises.splice(idx, 1);
+  save();
+  render();
+}
+
+function resetLibrary() {
+  if (confirm("Reset warm-ups and exercise library to defaults?")) {
+    data.warmup = ["Lip trills", "Sirens", "5-note scales", "Arpeggios", "Messa di voce"];
+    data.exercises = [
+      { cat: "Breath", name: "Sustained hiss", desc: "Long controlled exhale on ‘sss’" },
+      { cat: "Breath", name: "Staccato breath", desc: "Quick pulsed breaths" },
+      { cat: "Registration/Passaggio", name: "Siren through passaggio", desc: "Slow slide through the break" },
+      { cat: "Resonance", name: "Humming on 5-note scale", desc: "Feel the buzz in the mask" },
+      { cat: "Agility/Legato", name: "5-note legato scales", desc: "Smooth connected scales" },
+      { cat: "Agility/Portamento", name: "Portamento slides", desc: "Deliberate slides between notes" },
+      { cat: "Agility/Coloratura", name: "Short runs", desc: "Fast scalar passages" },
+      { cat: "Agility/Messa di voce", name: "Messa di voce on single pitch", desc: "Swell and diminish" }
+    ];
+    save();
+    render();
+  }
+}
+
+function addFromLibrary() {
+  const sel = document.getElementById("add-from-lib");
+  const name = sel.value;
+  if (!name) return;
+  if (!data.warmup.includes(name)) {
+    data.warmup.push(name);
+  }
+  sel.value = "";
+  save();
+  render();
+}
+
+function addToRoutine(name) {
+  if (!data.warmup.includes(name)) {
+    data.warmup.push(name);
+    save();
+    render();
+  }
+}
+
+function addWarmup() {
+  const input = document.getElementById("new-wu");
+  if (input.value) {
+    data.warmup.push(input.value);
+    input.value = "";
+    save();
+    render();
+  }
+}
+
+function removeWarmup(i) {
+  data.warmup.splice(i, 1);
+  save();
+  render();
+}
+
+function addAction() {
+  const input = document.getElementById("new-action");
+  const text = input.value.trim();
+  if (!text) return;
+  data.actions.push({ text, done: false });
+  input.value = "";
+  save();
+  render();
+}
+
+function toggleAction(i) {
+  data.actions[i].done = !data.actions[i].done;
+  save();
+}
+
+function removeAction(id) {
+  if (!data.actions) return;
+  data.actions = data.actions.filter(a => a.id !== id);
+  save();
+  render();
+}
+
+function addNote() {
+  const text = document.getElementById("new-note").value.trim();
+  if (!text) return;
+  data.notes.push({ date: new Date().toLocaleDateString(), text });
+  document.getElementById("new-note").value = "";
+  save();
+  render();
+}
+
+function addGoal() {
+  const text = document.getElementById("new-goal").value.trim();
+  if (!text) return;
+  data.goals.push({ text, done: false });
+  document.getElementById("new-goal").value = "";
+  save();
+  render();
+}
+
+function toggleGoal(i) {
+  data.goals[i].done = !data.goals[i].done;
+  save();
+}
+
+function deleteLog(date) {
+  if (confirm("Delete this practice day?")) {
+    delete data.log[date];
+    save();
+    render();
+  }
+}
+
+function logAction(id) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!data.log[today]) data.log[today] = { warmup: [], arias: [], other: [], duration: 0 };
+  if (!data.log[today].other) data.log[today].other = [];
+  const item = data.actions.find(a => a.id === id);
+  if (item) {
+    if (sessionActive) {
+      if (!sessionChecked.actions) sessionChecked.actions = new Set();
+      sessionChecked.actions.add(id);
+      if (!data.log[today].other.includes(item.text)) {
+        data.log[today].other.push(item.text);
+      }
+    }
+  }
+  save();
+  render();
+}
+
+function logSection(id, i) {
+  if (!sessionActive) return;
+  if (!sessionChecked.sections[id]) sessionChecked.sections[id] = new Set();
+  sessionChecked.sections[id].add(i);
+  save();
+  openAria(id);
+}
+
+function logItem(type, name) {
+  if (!sessionActive) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (!data.log[today]) data.log[today] = { warmup: [], arias: [], duration: 0 };
+  if (type === "warmup") {
+    data.log[today].warmup.push(name);
+    sessionChecked.warmup.add(name);
+  }
+  if (type === "aria") {
+    data.log[today].arias.push(name);
+    sessionChecked.arias.add(name);
+  }
+  save();
+  render();
+}
+
+let timerInterval = null;
+let sessionSeconds = 0;
+let isPaused = false;
+let sessionActive = false;
+let sessionChecked = { warmup: new Set(), arias: new Set(), actions: new Set(), sections: {} };
+
+function startSession() {
+  if (sessionActive) return;
+  sessionActive = true;
+  isPaused = false;
+  sessionSeconds = 0;
+  document.getElementById("session-bar").style.display = "block";
+  document.getElementById("start-btn").style.display = "none";
+  document.getElementById("pause-btn").textContent = "Pause";
+  updateTimerDisplay();
+  render();
+  timerInterval = setInterval(() => {
+    if (!isPaused) {
+      sessionSeconds++;
+      updateTimerDisplay();
+    }
+  }, 1000);
+}
+
+function togglePause() {
+  if (!sessionActive) return;
+  isPaused = !isPaused;
+  document.getElementById("pause-btn").textContent = isPaused ? "Resume" : "Pause";
+}
+
+function endSession() {
+  if (!sessionActive) return;
+  clearInterval(timerInterval);
+  sessionActive = false;
+  isPaused = false;
+  document.getElementById("session-bar").style.display = "none";
+  document.getElementById("start-btn").style.display = "block";
+  const today = new Date().toISOString().slice(0, 10);
+  if (!data.log[today]) data.log[today] = { warmup: [], arias: [], other: [], duration: 0 };
+  data.log[today].duration += sessionSeconds;
+  // Mark checked other items as completed
+  if (data.actions) {
+    data.actions.forEach(a => {
+      if (sessionChecked.actions.has(a.id)) a.completed = true;
+    });
+  }
+  save();
+  sessionChecked = { warmup: new Set(), arias: new Set(), actions: new Set(), sections: {} };
+  const mins = Math.floor(sessionSeconds / 60);
+  const secs = sessionSeconds % 60;
+  alert(`Session ended. Duration: ${mins}m ${secs}s`);
+  sessionSeconds = 0;
+  render();
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(sessionSeconds / 60)).padStart(2, "0");
+  const s = String(sessionSeconds % 60).padStart(2, "0");
+  document.getElementById("timer-display").textContent = `${m}:${s}`;
+}
+
+render();
+
+// Service worker disabled for single-file local use
+</script>
+</body>
+</html>
